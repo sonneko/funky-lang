@@ -1,115 +1,106 @@
-<!doctype html>
-<html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b0f13" />
-    <meta name="description" content="Funky Draft 0.2 をブラウザーで編集、型チェック、実行できるプレイグラウンド。" />
-    <title>Funky Playground — Draft 0.2</title>
-  </head>
-  <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="#" aria-label="Funky Playground home">
-          <span class="brand-mark">ƒ</span>
-          <span class="brand-copy"><strong>funky</strong><small>PLAYGROUND</small></span>
-          <span class="version-pill">DRAFT 0.2</span>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Funky Playground</title>
+</head>
+
+<body>
+  <div id="app">
+    <header>
+      <h1>Funky Playground</h1>
+      <button id="run-btn" title="Run (Ctrl/⌘ + Enter)">Run</button>
+    </header>
+
+    <main>
+      <section id="editor-container" aria-label="Funky source">
+        <div class="toolbar">
+          <select id="example-select" aria-label="Example">
+            <option value="collections">Collections</option>
+            <option value="match">Pattern matching</option>
+            <option value="files">File I/O</option>
+            <option value="json">JSON</option>
+          </select>
+          <span id="dirty-indicator" title="Edited" hidden>*</span>
+          <span id="cursor-position">Ln 1, Col 1</span>
+          <button class="copy" id="copy-btn">Copy</button>
+        </div>
+        <div id="editor"></div>
+      </section>
+
+      <section id="output-container" aria-label="Results">
+        <div class="tabs" role="tablist" aria-label="Output views">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="output-panel">Result<span id="output-count"></span></button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="typescript-panel">TypeScript</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="diagnostics-panel">Diagnostics<span id="diagnostics-count"></span></button>
+        </div>
+        <div class="tab-content">
+          <div id="output-panel" class="result-view" role="tabpanel">
+            <pre id="output" aria-live="polite"></pre>
+          </div>
+          <div id="typescript-panel" class="result-view" role="tabpanel" hidden>
+            <button class="copy" id="copy-ts-btn">Copy TypeScript</button>
+            <pre id="typescript"></pre>
+          </div>
+          <div id="diagnostics-panel" class="result-view" role="tabpanel" hidden>
+            <pre id="diagnostics"></pre>
+          </div>
+        </div>
+        <div class="toolbar">
+          <span id="compile-status" role="status"><span id="status-text"></span></span>
+          <span id="run-time"></span>
+        </div>
+      </section>
+
+      <details>
+        <summary>Virtual files <small>std/io</small></summary>
+        <p>Enter a JSON object mapping filenames to text. Each run starts with these files.</p>
+        <textarea id="virtual-files" rows="6" spellcheck="false" aria-label="Virtual files (JSON)"></textarea>
+      </details>
+
+      <section id="description">
+        <a href="https://github.com/sonneko/funky-lang" class="github-btn" target="_blank" rel="noopener noreferrer">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path
+              d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943">
+            </path>
+          </svg>
+          <span>View on GitHub</span>
         </a>
-        <div class="topbar-center">
-          <span class="live-dot"></span>
-          <span>すべてブラウザー内で実行</span>
-          <span class="topbar-divider"></span>
-          <span>TypeScript strict check</span>
+        <h2>About Funky</h2>
+        <div class="content">
+          <p>Funky is a functional-first, expression-oriented, and statically typed language.</p>
+          <h3>Key Features</h3>
+          <ul>
+            <li><strong>Named types:</strong> Define records and enums with <code>$</code>.</li>
+            <li><strong>Protocols:</strong> Use <code>^</code> for constraints on generic functions.</li>
+            <li><strong>Curried functions:</strong> Apply arguments one at a time.</li>
+            <li><strong>Effects:</strong> Mark functions that perform I/O with <code>&gt;!</code>.</li>
+          </ul>
+          <h3>About This Playground</h3>
+          <p>Run with Ctrl/⌘ + Enter. Funky and the generated TypeScript are checked locally.
+            Programs run in a Web Worker with a 2.5 second limit and access only to virtual files for I/O.</p>
+          <h3>Syntax Examples</h3>
+          <pre><code>using printLine from "std/io";
+using intToString from "std/text";
+
+factorial n: $Int &gt; $Int is
+  if le n 1 then 1 else mul n (factorial (sub n 1));
+
+main &gt;! $Unit is printLine (intToString (factorial 5));</code></pre>
+          <h3>Reference</h3>
+          <ul>
+            <li><a href="https://github.com/sonneko/funky-lang/blob/main/docs/language-spec.md">Language specification</a></li>
+            <li><a href="https://github.com/sonneko/funky-lang/blob/main/docs/grammar.ebnf">Grammar</a></li>
+            <li><a href="https://github.com/sonneko/funky-lang/tree/main/examples/draft-0.2">Examples</a></li>
+          </ul>
         </div>
-        <div class="topbar-actions">
-          <a class="icon-link" href="https://github.com/sonneko/funky-lang" target="_blank" rel="noreferrer" aria-label="GitHub repository" title="GitHub repository">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.08c-3.1.68-3.76-1.31-3.76-1.31-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.6 1.21 3.24.92.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.53 0-1.22.43-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.05 1.15a10.62 10.62 0 0 1 5.55 0c2.11-1.44 3.05-1.15 3.05-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.25-5.11 5.52.4.35.75 1.02.75 2.06v3.06c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
-          </a>
-          <button id="run-btn" class="run-button" type="button" title="Run (Ctrl/⌘ + Enter)">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 2.8a.7.7 0 0 1 1.06-.6l7.3 4.57a1.45 1.45 0 0 1 0 2.46l-7.3 4.57a.7.7 0 0 1-1.06-.6V2.8Z"/></svg>
-            <span>実行</span><kbd>⌘ ↵</kbd>
-          </button>
-        </div>
-      </header>
-
-      <main class="main-content">
-        <section class="intro-row" aria-label="Playground introduction">
-          <div>
-            <p class="eyebrow">FUNCTIONAL · EXPRESSION-ORIENTED · STATICALLY TYPED</p>
-            <h1>書いて、型を確かめて、<span>すぐ実行。</span></h1>
-            <p class="intro-copy">Funky Draft 0.2 の小さな実験場です。パーサー、型推論、TypeScript strict check、実行までをこのページ内で行います。</p>
-          </div>
-          <div class="compile-flow" aria-label="Compile pipeline">
-            <span>Funky</span><i>→</i><span>TypeScript</span><i>→</i><span class="flow-active">Run</span>
-          </div>
-        </section>
-
-        <section class="workspace" aria-label="Funky playground workspace">
-          <div class="editor-column">
-            <div class="panel editor-panel">
-              <div class="panel-toolbar editor-toolbar">
-                <div class="file-tab"><span class="file-dot"></span><span>main.funky</span><span class="file-dirty" id="dirty-indicator" hidden>●</span></div>
-                <div class="toolbar-controls">
-                  <label class="sr-only" for="example-select">Load an example</label>
-                  <select id="example-select" aria-label="サンプルを選択">
-                    <option value="collections">Collections</option>
-                    <option value="match">Pattern matching</option>
-                    <option value="files">File I/O</option>
-                    <option value="json">JSON</option>
-                  </select>
-                  <button id="copy-btn" class="quiet-button" type="button" title="ソースをコピー">コピー</button>
-                </div>
-              </div>
-              <div id="editor" class="editor-host"></div>
-              <div class="editor-statusbar">
-                <span>Funky</span><span>Draft 0.2</span><span id="cursor-position">Ln 1, Col 1</span><span class="statusbar-spacer"></span><span>UTF-8</span><span>Spaces: 2</span>
-              </div>
-            </div>
-
-            <details class="files-panel">
-              <summary><span class="files-icon">▤</span><span>仮想ファイル</span><span class="files-summary">std/io の readText / writeText 用</span><span class="chevron">⌄</span></summary>
-              <div class="files-content">
-                <p>JSON 形式で指定します。ファイル操作はこの実行中メモリーだけに反映されます。</p>
-                <textarea id="virtual-files" spellcheck="false" aria-label="仮想ファイル JSON"></textarea>
-              </div>
-            </details>
-          </div>
-
-          <div class="panel result-panel">
-            <div class="result-heading">
-              <div class="result-title"><span class="terminal-mark">›_</span><span>実行結果</span></div>
-              <div id="compile-status" class="status-chip status-idle"><span class="status-indicator"></span><span id="status-text">待機中</span></div>
-            </div>
-            <div class="result-tabs" role="tablist" aria-label="Compilation output">
-              <button class="result-tab active" role="tab" aria-selected="true" data-tab="output-panel">Output<span class="tab-count" id="output-count"></span></button>
-              <button class="result-tab" role="tab" aria-selected="false" data-tab="diagnostics-panel">Diagnostics<span class="tab-count" id="diagnostics-count"></span></button>
-              <button class="result-tab" role="tab" aria-selected="false" data-tab="typescript-panel">TypeScript</button>
-            </div>
-            <div class="result-body">
-              <section id="output-panel" class="result-view active" role="tabpanel">
-                <div class="view-caption"><span class="caption-dot green"></span><span>PROGRAM OUTPUT</span><span class="view-caption-right" id="run-time"></span></div>
-                <pre id="output" class="output-text" aria-live="polite">実行すると結果がここに表示されます。</pre>
-              </section>
-              <section id="diagnostics-panel" class="result-view" role="tabpanel" hidden>
-                <div class="view-caption"><span class="caption-dot amber"></span><span>TYPE & COMPILER DIAGNOSTICS</span></div>
-                <pre id="diagnostics" class="diagnostic-text">診断はありません。</pre>
-              </section>
-              <section id="typescript-panel" class="result-view" role="tabpanel" hidden>
-                <div class="view-caption"><span class="caption-dot blue"></span><span>GENERATED TYPESCRIPT · STRICT</span><button id="copy-ts-btn" class="copy-inline" type="button">コピー</button></div>
-                <pre id="typescript" class="typescript-text">// コンパイル後に生成された TypeScript を表示します</pre>
-              </section>
-            </div>
-            <div class="result-footer"><span class="checkmark">✓</span><span>型チェックはローカルの TypeScript compiler API で実行</span><span class="footer-separator">·</span><span>外部 API への送信なし</span></div>
-          </div>
-        </section>
-
-        <footer class="page-footer">
-          <span>Funky Playground <span class="footer-muted">/</span> Draft 0.2 TypeScript prototype</span>
-          <span class="footer-muted">外部 Funky ファイルの using は未対応です</span>
-        </footer>
-      </main>
-      <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    </div>
-    <script type="module" src="./src/main.ts"></script>
-  </body>
+      </section>
+    </main>
+    <div id="toast" role="status"></div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
 </html>

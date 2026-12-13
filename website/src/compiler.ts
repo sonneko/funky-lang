@@ -1,7 +1,7 @@
 import * as ts from 'typescript'
 import { parse as parseFunky } from 'virtual:funky-parser'
-import type { Program } from '../../mock/ast.ts'
-import { transpile, typecheckInMemory } from '../../mock/transpile.ts'
+import type { Program } from '../../src/ast.ts'
+import { transpile, typecheckInMemory } from '../../src/transpile.ts'
 import standardLibraries from 'virtual:typescript-libs'
 
 export interface BrowserCompilation {
@@ -96,7 +96,7 @@ export function runInBrowserWorker(
       callback()
     }
     const timer = window.setTimeout(() => {
-      finish(() => reject(new Error(`実行が ${timeoutMs}ms でタイムアウトしました。無限ループの可能性があります。`)))
+      finish(() => reject(new Error(`Execution timed out after ${timeoutMs}ms. Check for an infinite loop.`)))
     }, timeoutMs)
 
     worker.onmessage = event => {

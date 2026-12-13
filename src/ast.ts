@@ -1,151 +1,43 @@
-export type Program = {
-    type: "Program";
-    topLevels: TopLevel[];
-};
-
-export type TopLevel = Using | FunctionDef | TypeDefinition | ProtocolDefinition;
-
-export type Using = {
-    type: "Using";
-    imports: { identifier: string; alias?: string }[];
-    from: string;
-};
-
-export type FunctionDef = {
-    type: "FunctionDef";
-    name: string;
-    protocolDefs?: ProtocolDefList;
-    params: ParamDef[];
-    returnType: TypeLiteral;
-    body: Expression | { type: "Intrinsic"; name: string };
-};
-
-export type ProtocolDefList = {
-    type: "ProtocolDefList";
-    defs: { typeVar: string; body: ProtocolDefinitionBody }[];
-};
-
-export type ParamDef = {
-    type: "ParamDef";
-    name: string;
-    typeLiteral: TypeLiteral;
-};
-
-export type Expression =
-    | IfExpression
-    | CallExpression
-    | BlockExpression
-    | PrimaryExpression
-    | ParenExpression;
-
-export type IfExpression = {
-    type: "IfExpression";
-    condition: Expression;
-    thenBranch: Expression;
-    elseBranch: Expression;
-};
-
-export type CallExpression = {
-    type: "CallExpression";
-    callee: Expression;
-    argument: Expression;
-};
-
-export type BlockExpression = {
-    type: "BlockExpression";
-    body: (Expression | { type: "Break"; expression: Expression })[];
-    lastExpression: Expression;
-    whereBindings: WhereBinding[];
-};
-
-export type WhereBinding = {
-    type: "WhereBinding";
-    name: string;
-    typeLiteral?: TypeLiteral;
-    expression: Expression;
-};
-
-export type PrimaryExpression =
-    | Literal
-    | StructLiteral
-    | EnumLiteral
-    | PeriodAccess;
-
-export type Literal = {
-    type: "Literal";
-    value: string | number | boolean;
-};
-
-export type StructLiteral = {
-    type: "StructLiteral";
-    name: string;
-    fields: { name: string; expression: Expression }[];
-};
-
-export type EnumLiteral = {
-    type: "EnumLiteral";
-    name: string;
-    expression: Expression;
-};
-
-export type PeriodAccess = {
-    type: "PeriodAccess";
-    identifiers: string[];
-};
-
-export type ParenExpression = {
-    type: "ParenExpression";
-    expression: Expression;
-};
-
-export type TypeDefinition = {
-    type: "TypeDefinition";
-    name: string;
-    typeLiteral: TypeLiteral;
-};
-
-export type TypeLiteral =
-    | StructTypeBody
-    | EnumTypeBody
-    | FnTypeBody
-    | NamedType;
-
-export type StructTypeBody = {
-    type: "StructTypeBody";
-    typeParams?: string[];
-    fields: { name: string; typeLiteral: TypeLiteral }[];
-};
-
-export type EnumTypeBody = {
-    type: "EnumTypeBody";
-    typeParams?: string[];
-    variants: { name: string; typeLiteral: TypeLiteral }[];
-};
-
-export type FnTypeBody = {
-    type: "FnTypeBody";
-    typeConstraints?: { typeVar: string; protocol: ProtocolLiteral }[];
-    paramType: TypeLiteral;
-    returnType: TypeLiteral;
-};
-
-export type NamedType = {
-    type: "NamedType";
-    name: string;
-    typeArgs?: TypeLiteral[];
-};
-
-export type ProtocolDefinition = {
-    type: "ProtocolDefinition";
-    name: string;
-    body: ProtocolDefinitionBody;
-};
-
-export type ProtocolDefinitionBody =
-    | { type: "ProtocolBody"; methods: { name: string; type: FnTypeBody }[] }
-    | ProtocolLiteral;
-
-export type ProtocolLiteral = {
-    type: "ProtocolLiteral";
-    protocols: string[];
-};
+export interface Program { body: TopLevel[] }
+export interface UsingDecl { kind: "using"; imports: { name: string; alias?: string }[]; from: string }
+export interface TypeDecl { kind: "type"; name: string; params: string[]; definition: TypeDefinition }
+export interface ProtocolDecl { kind: "protocol"; name: string; body: { kind: "methods"; methods: { name: string; type: TypeNode }[] } | { kind: "composition"; names: string[] } }
+export interface InstanceDecl { kind: "instance"; params: TypeParameter[]; protocol: string; target: TypeNode; methods: { name: string; params: string[]; body: Expr }[] }
+export interface FunctionDecl { kind: "function"; name: string; typeParams: TypeParameter[]; params: { name: string; type: TypeNode }[]; returnType: TypeNode; effect: boolean; body: Expr | { kind: "native"; name: string } }
+export type TopLevel = UsingDecl | TypeDecl | ProtocolDecl | InstanceDecl | FunctionDecl;
+export interface TypeParameter { name: string; constraints: string[] }
+export type TypeNode =
+  | { kind: "name"; name: string; args: TypeNode[] }
+  | { kind: "function"; from: TypeNode; to: TypeNode; effect: boolean }
+  | { kind: "record"; fields: { name: string; type: TypeNode }[] }
+  | { kind: "enum"; variants: { name: string; type: TypeNode }[] };
+export type TypeDefinition = TypeNode;
+export type Expr =
+  | { kind: "int"; raw: string }
+  | { kind: "float"; raw: string }
+  | { kind: "string"; value: string }
+  | { kind: "bool"; value: boolean }
+  | { kind: "unit" }
+  | { kind: "name"; name: string }
+  | { kind: "field"; object: Expr; name: string }
+  | { kind: "call"; callee: Expr; arg: Expr }
+  | { kind: "list"; items: Expr[] }
+  | { kind: "record"; name: string; fields: { name: string; value: Expr }[] }
+  | { kind: "variant"; name: string; payload?: Expr }
+  | { kind: "if"; condition: Expr; then: Expr; else: Expr }
+  | { kind: "lambda"; typeParams: TypeParameter[]; params: { name: string; type: TypeNode }[]; returnType: TypeNode; effect: boolean; body: Expr }
+  | { kind: "match"; value: Expr; arms: MatchArm[] }
+  | { kind: "for"; name: string; values: Expr; body: Expr }
+  | { kind: "do"; statements: DoStatement[]; final: Expr; where: WhereBinding[] };
+export type Pattern =
+  | { kind: "wildcard" }
+  | { kind: "bind"; name: string }
+  | { kind: "literal"; value: string | boolean | null; literalType: "int" | "float" | "string" | "bool" | "unit" }
+  | { kind: "variant"; name: string; payload?: Pattern }
+  | { kind: "record"; name: string; fields: { name: string; pattern: Pattern }[] };
+export interface MatchArm { pattern: Pattern; body: Expr }
+export type DoStatement =
+  | { kind: "bind"; name: string; type?: TypeNode; value: Expr }
+  | { kind: "expression"; value: Expr }
+  | { kind: "break"; value: Expr };
+export interface WhereBinding { name: string; type?: TypeNode; value: Expr }

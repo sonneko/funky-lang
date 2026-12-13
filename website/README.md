@@ -1,14 +1,17 @@
-# Funky Playground (Draft 0.2)
+# Funky Playground
 
-This is a browser playground for the Draft 0.2 TypeScript prototype in `../mock/`.
+[`src/`](../src/) のコンパイラーを使うブラウザー版です。リポジトリ直下で次を実行します。
 
 ```sh
-npm ci
-npm run dev
-npm run build
-npm run preview
+npm ci --prefix website
+npm run dev --prefix website
+npm test --prefix website
+npm run build --prefix website
+npm run preview --prefix website
 ```
 
-The page bundles the Peggy grammar and the TypeScript compiler's ES2022 declaration libraries at build time. Parsing, Funky inference/effect checks, generated-TypeScript strict checking, and TypeScript-to-JavaScript transpilation all run locally in the browser; no compiler service or CDN is needed. Generated programs run in a short-lived Web Worker with a time limit. `std/io` uses the editable JSON virtual-file panel rather than the host filesystem.
+CodeMirror でソースを編集し、Run または Ctrl/⌘ + Enter で実行します。構文解析、型・副作用検査、生成した TypeScript の strict 検査と JavaScript への変換はすべてブラウザー内で行います。文法と TypeScript の型定義、フォントはビルドに含まれます。
 
-The built-in `std/io`, `std/text`, `std/list`, and `std/json` modules are available. Linking another Funky source file with `using` remains the prototype's one unsupported feature.
+プログラムは実行ごとに新しい Web Worker で動き、2.5 秒で停止します。`std/io` は Virtual files に指定した JSON（ファイル名から文字列への対応）を読み込みます。書き込みはその実行内だけで有効です。ホストのファイルは変更しません。
+
+ビルド先はリポジトリ直下の `dist/` です。`main` のチェックに成功した成果物を GitHub Pages に公開します。

@@ -45,6 +45,21 @@ try {
     const execution = await runInBrowserWorker(valid.javascript, {})
     assert.deepEqual(execution.logs, ['browser check'])
     assert.equal(execution.result, '()')
+
+    const fileProgram = compileInBrowser(`
+      using readText printLine from "std/io";
+      main >! $Unit is match readText "input.txt" is {
+        | Ok(text) => printLine text;
+        | Err(_) => printLine "missing";
+      };`)
+    assert.deepEqual(fileProgram.diagnostics, [])
+    const fileRun = await runInBrowserWorker(fileProgram.javascript, { 'input.txt': 'virtual' })
+    assert.deepEqual(fileRun.logs, ['virtual'])
+
+    // A silent worker must time out and release its blob URL.
+    globalThis.Worker = class { terminate() {} }
+    await assert.rejects(runInBrowserWorker(valid.javascript, {}, 10), /10ms/)
+    assert.equal(blobs.size, 0)
   } finally {
     URL.createObjectURL = originalCreateObjectURL
     URL.revokeObjectURL = originalRevokeObjectURL

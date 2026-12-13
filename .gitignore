@@ -1,10 +1,5 @@
-node_modules
-dist
-*.js
-package-lock.json
+node_modules/
+dist/
+*.generated.ts
 *.log
-/dist
-/target
-/node_modules
-*.fbc
 .DS_Store

@@ -18,5 +18,5 @@
       "typescript": ["./node_modules/typescript/lib/typescript.d.ts"]
     }
   },
-  "include": ["src", "../mock/ast.ts", "../mock/transpile.ts"]
+  "include": ["src", "../src/ast.ts", "../src/transpile.ts"]
 }

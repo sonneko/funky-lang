@@ -16,7 +16,7 @@ const libsVirtualId = 'virtual:typescript-libs'
 const libsResolvedId = `\0${libsVirtualId}`
 
 function browserTooling(): Plugin {
-  const grammar = readFileSync(resolve(repoDir, 'mock/funky.peggy'), 'utf8')
+  const grammar = readFileSync(resolve(repoDir, 'src/funky.peggy'), 'utf8')
   const libraries: Record<string, string> = {}
   const pending = ['lib.es2022.d.ts']
   while (pending.length) {

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { Command } from "commander";
 import { compile, run } from "./compiler.ts";
 
-const cli = new Command().name("funky-ts").description("Funky Draft 0.2 TypeScript prototype").version("0.2.0");
+const cli = new Command().name("funky").description("Funky Draft 0.2 compiler").version("0.2.0");
 
 cli.command("check <source>")
   .description("parse, transpile, and type-check a Funky file")
@@ -13,7 +13,8 @@ cli.command("compile <source>")
   .description("write generated TypeScript")
   .option("-o, --out <file>", "output TypeScript file")
   .action((source: string, options: { out?: string }) => {
-    const output = options.out ?? source.replace(/\.funky$/, ".generated.ts");
+    const output = options.out ?? source.replace(/\.funky$/, "") + ".generated.ts";
+    if (resolve(output) === resolve(source)) throw new Error("output must differ from the source file");
     writeFileSync(output, compile(readFileSync(source, "utf8")).typescript);
     console.log(`wrote ${resolve(output)}`);
   });

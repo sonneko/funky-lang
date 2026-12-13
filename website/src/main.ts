@@ -1,8 +1,11 @@
+import '@fontsource/roboto/latin-300.css'
+import '@fontsource/roboto/latin-400.css'
+import '@fontsource/roboto/latin-500.css'
+import '@fontsource/roboto-mono/latin-400.css'
 import './style.css'
 import { basicSetup } from 'codemirror'
 import { indentWithTab } from '@codemirror/commands'
-import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
-import { tags } from '@lezer/highlight'
+import { StreamLanguage } from '@codemirror/language'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 
@@ -105,7 +108,7 @@ const funkyLanguage = StreamLanguage.define({
     if (stream.match(/\$[A-Za-z_][A-Za-z0-9_]*/)) return 'typeName'
     if (stream.match(/\^[A-Za-z_][A-Za-z0-9_]*/)) return 'className'
     if (stream.match(/#[A-Za-z_][A-Za-z0-9_]*/)) return 'meta'
-    if (stream.match(/\b(?:if|then|else|do|where|break|for|in|is|using|from|as|fn|instance|true|false)\b/)) return 'keyword'
+    if (stream.match(/\b(?:if|then|else|do|where|break|match|for|in|is|using|from|as|fn|instance|true|false)\b/)) return 'keyword'
     if (stream.match(/-?\d[\d_]*(?:\.\d[\d_]*)?/)) return 'number'
     if (stream.match(/[A-Z][A-Za-z0-9_]*/)) return 'typeName'
     if (stream.match(/[a-z_][A-Za-z0-9_]*/)) return 'variableName'
@@ -113,31 +116,6 @@ const funkyLanguage = StreamLanguage.define({
     return null
   },
 })
-
-const funkyHighlight = HighlightStyle.define([
-  { tag: tags.keyword, color: '#c792ea' },
-  { tag: tags.typeName, color: '#82aaff' },
-  { tag: tags.className, color: '#89ddff' },
-  { tag: tags.meta, color: '#f78c6c' },
-  { tag: tags.string, color: '#c3e88d' },
-  { tag: tags.number, color: '#f78c6c' },
-  { tag: tags.variableName, color: '#e6edf3' },
-  { tag: tags.lineComment, color: '#687482', fontStyle: 'italic' },
-  { tag: tags.blockComment, color: '#687482', fontStyle: 'italic' },
-])
-
-const editorTheme = EditorView.theme({
-  '&': { height: '100%', backgroundColor: '#10151b', color: '#dce4ec', fontSize: '13px' },
-  '.cm-content': { caretColor: '#c3f584', fontFamily: 'ui-monospace, "SFMono-Regular", Consolas, monospace', padding: '18px 0' },
-  '.cm-line': { padding: '0 20px' },
-  '.cm-gutters': { backgroundColor: '#10151b', color: '#52606d', border: 'none', paddingLeft: '8px' },
-  '.cm-activeLine': { backgroundColor: '#ffffff08' },
-  '.cm-activeLineGutter': { backgroundColor: '#ffffff08', color: '#aab6c2' },
-  '.cm-cursor': { borderLeftColor: '#c3f584' },
-  '&.cm-focused': { outline: 'none' },
-  '.cm-selectionBackground, ::selection': { backgroundColor: '#284d46 !important' },
-  '.cm-scroller': { overflow: 'auto' },
-}, { dark: true })
 
 const input = document.querySelector<HTMLTextAreaElement>('#virtual-files')!
 input.value = starterFiles
@@ -147,8 +125,7 @@ const editor = new EditorView({
     extensions: [
       basicSetup,
       funkyLanguage,
-      syntaxHighlighting(funkyHighlight),
-      editorTheme,
+      EditorView.contentAttributes.of({ 'aria-label': 'Funky source' }),
       EditorView.lineWrapping,
       keymap.of([indentWithTab]),
       EditorView.updateListener.of(update => {
@@ -187,7 +164,7 @@ function setStatus(kind: 'idle' | 'busy' | 'success' | 'error', label: string) {
 }
 
 function selectPanel(panelId: string) {
-  document.querySelectorAll<HTMLButtonElement>('.result-tab').forEach(button => {
+  document.querySelectorAll<HTMLButtonElement>('.tab-btn').forEach(button => {
     const active = button.dataset.tab === panelId
     button.classList.toggle('active', active)
     button.setAttribute('aria-selected', String(active))
@@ -201,26 +178,27 @@ function selectPanel(panelId: string) {
 
 function getVirtualFiles(): Record<string, string> {
   const parsed: unknown = JSON.parse(input.value)
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('仮想ファイルは JSON object で指定してください。')
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('Virtual files must be a JSON object.')
   const files: Record<string, string> = {}
   for (const [name, value] of Object.entries(parsed)) {
-    if (typeof value !== 'string') throw new Error(`仮想ファイル ${name} の内容は文字列にしてください。`)
+    if (typeof value !== 'string') throw new Error(`The contents of ${name} must be a string.`)
     files[name] = value
   }
   return files
 }
 
 async function runProgram() {
+  if (runButton.disabled) return
   const startedAt = performance.now()
   const source = editor.state.doc.toString()
   runButton.disabled = true
-  runButton.classList.add('is-running')
-  setStatus('busy', '型チェック中')
-  outputElement.textContent = 'Funky を解析して TypeScript strict check を実行しています…'
+  exampleSelect.disabled = true
+  setStatus('busy', 'Checking')
+  outputElement.textContent = 'Checking Funky and generated TypeScript…'
   diagnosticsElement.textContent = 'Checking…'
   outputCount.textContent = ''
   diagnosticsCount.textContent = ''
-  typescriptElement.textContent = '// TypeScript を生成しています…'
+  typescriptElement.textContent = '// Generating TypeScript…'
   runTime.textContent = ''
   selectPanel('output-panel')
 
@@ -231,14 +209,14 @@ async function runProgram() {
     if (compiled.diagnostics.length) {
       diagnosticsElement.textContent = compiled.diagnostics.join('\n')
       diagnosticsCount.textContent = String(compiled.diagnostics.length)
-      outputElement.textContent = `TypeScript の型チェックに失敗しました（${compiled.diagnostics.length}件）。`
-      setStatus('error', '型エラー')
+      outputElement.textContent = `TypeScript check failed. See Diagnostics.`
+      setStatus('error', 'Type error')
       selectPanel('diagnostics-panel')
       return
     }
-    diagnosticsElement.textContent = 'エラーはありません。TypeScript strict check に成功しました。'
+    diagnosticsElement.textContent = 'No errors. TypeScript strict check passed.'
     diagnosticsCount.textContent = ''
-    setStatus('busy', '実行中')
+    setStatus('busy', 'Running')
 
     const files = getVirtualFiles()
     const result = await runInBrowserWorker(compiled.javascript!, files)
@@ -247,37 +225,38 @@ async function runProgram() {
     outputElement.textContent = lines.join('\n')
     outputCount.textContent = result.logs.length ? String(result.logs.length) : ''
     runTime.textContent = `${Math.round(performance.now() - startedAt)} ms`
-    setStatus('success', '型チェック済み')
+    setStatus('success', 'Type check passed')
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     outputElement.textContent = message
     diagnosticsElement.textContent = message
     diagnosticsCount.textContent = '1'
-    setStatus('error', 'エラー')
+    setStatus('error', 'Error')
     selectPanel('diagnostics-panel')
   } finally {
     runButton.disabled = false
-    runButton.classList.remove('is-running')
-    document.querySelector<HTMLElement>('#dirty-indicator')!.hidden = true
+    exampleSelect.disabled = false
+    document.querySelector<HTMLElement>('#dirty-indicator')!.hidden = editor.state.doc.toString() !== source
   }
 }
 
 runButton.addEventListener('click', () => void runProgram())
-document.querySelector<HTMLSelectElement>('#example-select')!.addEventListener('change', event => {
+const exampleSelect = document.querySelector<HTMLSelectElement>('#example-select')!
+exampleSelect.addEventListener('change', event => {
   const key = (event.currentTarget as HTMLSelectElement).value
   editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: examples[key] ?? examples.collections } })
   void runProgram()
 })
-document.querySelectorAll<HTMLButtonElement>('.result-tab').forEach(button => {
+document.querySelectorAll<HTMLButtonElement>('.tab-btn').forEach(button => {
   button.addEventListener('click', () => selectPanel(button.dataset.tab!))
 })
 document.querySelector<HTMLButtonElement>('#copy-btn')!.addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(editor.state.doc.toString()); showToast('Funky ソースをコピーしました') }
-  catch { showToast('クリップボードにアクセスできませんでした') }
+  try { await navigator.clipboard.writeText(editor.state.doc.toString()); showToast('Funky source copied') }
+  catch { showToast('Could not access the clipboard') }
 })
 document.querySelector<HTMLButtonElement>('#copy-ts-btn')!.addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(typescriptElement.textContent ?? ''); showToast('TypeScript をコピーしました') }
-  catch { showToast('クリップボードにアクセスできませんでした') }
+  try { await navigator.clipboard.writeText(typescriptElement.textContent ?? ''); showToast('TypeScript copied') }
+  catch { showToast('Could not access the clipboard') }
 })
 document.addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
