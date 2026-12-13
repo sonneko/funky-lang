@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { compile, run } from "./compiler.ts";
-import { parse } from "./parser.ts";
-import { transpile } from "./transpile.ts";
+import { compile, run } from "../src/compiler.ts";
+import { parse } from "../src/parser.ts";
+import { transpile } from "../src/transpile.ts";
 
 const examples = "examples/draft-0.2";
 const readExample = (name: string) => readFileSync(`${examples}/${name}`, "utf8");
